@@ -1,0 +1,19 @@
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 15px/1.4 system-ui, sans-serif; color: #1d2733; }
+header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #d5dbe1; }
+h1 { font-size: 18px; margin: 0; }
+h2 { font-size: 15px; margin: 16px 0 4px; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr 300px; }
+#shot { overflow: auto; background: #eef1f4; text-align: center; }
+#shot img { max-width: 100%; }
+aside { overflow: auto; padding: 0 16px 16px; border-left: 1px solid #d5dbe1; }
+#stops { padding-left: 24px; }
+#stops li { margin: 4px 0; }
+button { font: inherit; padding: 6px 12px; }
+#stops button { padding: 0 6px; margin-left: 6px; }
+#result { white-space: pre-line; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 4px 6px 4px 0; }
+.pin { background: #1257a8; color: #fff; border: 2px solid #fff; border-radius: 50%; text-align: center; line-height: 22px; font-weight: 600; box-shadow: 0 1px 4px #0006; }
+.pin.mine { background: #b3261e; }
+@media (max-width: 900px) { body { height: auto; } main { grid-template-columns: 1fr; } #map { height: 60vh; } }

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shuttle ETA</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Shuttle ETA</h1>
+    <label>Screenshot <input type="file" id="file" accept="image/*"></label>
+    <label>Departure from first stop <input type="time" id="departure"></label>
+    <label>Official pickup time <input type="time" id="scheduled"></label>
+  </header>
+  <main>
+    <section id="shot"><p>Choose this morning's route screenshot.</p><img id="image" alt="Route screenshot" hidden></section>
+    <section id="map" aria-label="Map"></section>
+    <aside>
+      <h2>Stops</h2>
+      <p>Click the map in route order, starting where the shuttle departs. Drag a pin to adjust it.</p>
+      <ol id="stops"></ol>
+      <button id="calculate">Calculate</button>
+      <button id="arrived" disabled>Arrived</button>
+      <p id="result" role="status"></p>
+      <h2>Accuracy</h2>
+      <table>
+        <thead><tr><th>Date</th><th>Our error</th><th>Schedule error</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </aside>
+  </main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
