@@ -81,5 +81,38 @@ def test_rejects_bad_trips(make_client, change):
     assert make_client().post("/api/trips", json=TRIP | change).status_code == 422
 
 
+ROUTE = {
+    "name": " Morning ",
+    "stops": TRIP["stops"],
+    "my_stop_index": 2,
+    "departure_time": "07:00",
+    "pickup_time": "07:20",
+}
+
+
+def test_saved_routes(make_client):
+    client = make_client()
+    route_id = client.post("/api/routes", json=ROUTE).json()["id"]
+    assert client.get("/api/routes").json() == [ROUTE | {"id": route_id, "name": "Morning"}]
+
+    replacement = {"name": "Morning", "stops": TRIP["stops"][:2]}
+    assert client.post("/api/routes", json=replacement).json()["id"] == route_id
+    [saved] = make_client().get("/api/routes").json()  # A new app reads the same database.
+    assert len(saved["stops"]) == 2
+    assert saved["my_stop_index"] is None and saved["departure_time"] is None
+
+    assert client.delete(f"/api/routes/{route_id}").status_code == 204
+    assert client.delete(f"/api/routes/{route_id}").status_code == 404
+    assert client.get("/api/routes").json() == []
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"name": "  "}, {"my_stop_index": 3}, {"departure_time": "25:00"}, {"stops": []}],
+)
+def test_rejects_bad_routes(make_client, change):
+    assert make_client().post("/api/routes", json=ROUTE | change).status_code == 422
+
+
 def test_frontend_is_served(make_client):
     assert "Shuttle ETA" in make_client().get("/").text

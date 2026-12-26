@@ -2,10 +2,11 @@
 
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-from pydantic import AwareDatetime, BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, model_validator
 
 from . import telegram
 from .config import Settings
@@ -30,6 +31,23 @@ class TripIn(BaseModel):
     @model_validator(mode="after")
     def _index_in_range(self):
         if self.my_stop_index >= len(self.stops):
+            raise ValueError("my_stop_index is outside the stop list")
+        return self
+
+
+ClockTime = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
+
+
+class RouteIn(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    stops: list[StopIn] = Field(min_length=2, max_length=40)
+    my_stop_index: int | None = Field(default=None, ge=1)
+    departure_time: ClockTime | None = None
+    pickup_time: ClockTime | None = None
+
+    @model_validator(mode="after")
+    def _index_in_range(self):
+        if self.my_stop_index is not None and self.my_stop_index >= len(self.stops):
             raise ValueError("my_stop_index is outside the stop list")
         return self
 
@@ -111,6 +129,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             actual = datetime.now(UTC)
             storage.set_arrived(trip_id, actual)
         return {"actual_arrival": actual}
+
+    @app.get("/api/routes")
+    def routes() -> list[dict]:
+        return storage.routes()
+
+    @app.post("/api/routes")
+    def save_route(body: RouteIn) -> dict:
+        """Save a route, replacing the one with the same name."""
+        stops = [Stop(s.lat, s.lng) for s in body.stops]
+        route_id = storage.save_route(
+            body.name, stops, body.my_stop_index, body.departure_time, body.pickup_time
+        )
+        return {"id": route_id}
+
+    @app.delete("/api/routes/{route_id}", status_code=204)
+    def delete_route(route_id: int) -> None:
+        if not storage.delete_route(route_id):
+            raise HTTPException(404, "Route not found")
 
     @app.get("/api/history")
     def history() -> list[dict]:

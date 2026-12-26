@@ -28,6 +28,14 @@ CREATE TABLE IF NOT EXISTS estimates (
     best_guess TEXT NOT NULL,
     pessimistic TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS routes (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    stops TEXT NOT NULL,
+    my_stop_index INTEGER,
+    departure_time TEXT,
+    pickup_time TEXT
+);
 """
 
 
@@ -102,6 +110,45 @@ class Storage:
     def set_arrived(self, trip_id: int, value: datetime) -> None:
         with self._connect() as db:
             db.execute("UPDATE trips SET actual_arrival = ? WHERE id = ?", (_iso(value), trip_id))
+
+    def save_route(
+        self,
+        name: str,
+        stops: Sequence[Stop],
+        my_stop_index: int | None,
+        departure_time: str | None,
+        pickup_time: str | None,
+    ) -> int:
+        """Save a reusable route. A route with the same name is replaced and keeps its id."""
+        with self._connect() as db:
+            db.execute(
+                "INSERT INTO routes (name, stops, my_stop_index, departure_time, pickup_time)"
+                " VALUES (?, ?, ?, ?, ?)"
+                " ON CONFLICT (name) DO UPDATE SET stops = excluded.stops,"
+                " my_stop_index = excluded.my_stop_index,"
+                " departure_time = excluded.departure_time, pickup_time = excluded.pickup_time",
+                (
+                    name,
+                    json.dumps([[s.lat, s.lng] for s in stops]),
+                    my_stop_index,
+                    departure_time,
+                    pickup_time,
+                ),
+            )
+            return db.execute("SELECT id FROM routes WHERE name = ?", (name,)).fetchone()["id"]
+
+    def routes(self) -> list[dict]:
+        with self._connect() as db:
+            rows = db.execute("SELECT * FROM routes ORDER BY name").fetchall()
+        return [
+            dict(row)
+            | {"stops": [{"lat": lat, "lng": lng} for lat, lng in json.loads(row["stops"])]}
+            for row in rows
+        ]
+
+    def delete_route(self, route_id: int) -> bool:
+        with self._connect() as db:
+            return db.execute("DELETE FROM routes WHERE id = ?", (route_id,)).rowcount > 0
 
     def history(self) -> list[dict]:
         """Finished trips with the last estimate made before the shuttle arrived."""

@@ -2,7 +2,7 @@
 
 Predicts when a company shuttle will really reach your stop, using traffic data, and tells you on Telegram before you leave home.
 
-> **Status:** early skeleton. The manual flow is in place. Automatic recalculation and dot detection are not built yet (see [Roadmap](#roadmap)).
+> **Status:** early skeleton. The main flow is in place. Automatic recalculation is not built yet (see [Roadmap](#roadmap)).
 
 ## The problem
 
@@ -15,8 +15,8 @@ The shuttle service sends a pickup time for your stop, but the shuttle never arr
 
 ## How it works
 
-1. **Load the screenshot.** Open the web app on your computer and choose the morning's route screenshot. It appears side by side with a map.
-2. **Place the stops.** Click each stop on the map in route order and mark which one is yours.
+1. **Load the screenshot.** Open the web app on your computer and choose the morning's route screenshot. It appears side by side with a map, and the app marks the stops it finds on it.
+2. **Place the stops.** Click two places you recognize on the screenshot and on the map, far apart from each other. The app then puts all stops on the map. Check their order, and drag any pin that is off. You can also click each stop on the map by hand and mark which one is yours. Search for a street, optionally within a district or neighborhood, to move the map there. Save the route under a name to load it again on another day.
 3. **Calculate.** Starting from the departure time, the app chains the legs stop by stop. Each leg uses the traffic expected at the moment the shuttle should start it, and each stop in between adds about one minute.
 4. **Get the message.** The estimate is sent to you on Telegram. If you recalculate, you are notified again only when the time has shifted enough (3 minutes by default).
 5. **Tap "Arrived".** This records the real arrival time, so after a few weeks you can compare the estimate and the official schedule with what really happened.
@@ -70,19 +70,24 @@ src/shuttle_eta/
   estimator.py   Leg chaining
   travel.py      Travel-time providers (Google Routes, offline stub)
   telegram.py    Notifications
-  storage.py     SQLite: trips, estimates, real arrivals
+  storage.py     SQLite: trips, estimates, real arrivals, saved routes
   config.py      Settings from the environment
   static/        Browser frontend (Leaflet and OpenStreetMap)
 tests/
 ```
 
-Run the checks with `ruff check .` and `pytest`.
+Run the checks with `ruff check .`, `pytest` and `node --test tests/detect.test.cjs` (Node 20 or newer).
+
+### Stop detection
+
+`static/detect.js` runs in the browser and expects the light map of the shuttle app: gray dots for the stops before yours, black dots from your stop onwards. It cannot find a stop that an icon hides completely, such as the drop-off under the office icon. That does not affect the estimate, which only uses the stops up to yours.
 
 ## Privacy
 
 - The screenshot stays in your browser and is not saved.
-- Stops and trip history are stored in `data/` on your computer. `data/` and `.env` are ignored by git.
+- Stops, saved routes and trip history are stored in `data/` on your computer. `data/` and `.env` are ignored by git.
 - Stop coordinates are sent to Google to get travel times, and map tiles are loaded from OpenStreetMap.
+- Street searches, together with the visible map area, are sent to OpenStreetMap's Nominatim service.
 - The app has no login, so it listens on `127.0.0.1` only.
 
 ## Roadmap
@@ -95,7 +100,7 @@ Run the checks with `ruff check .` and `pytest`.
 - [ ] Recalculate automatically a few times before pickup
 - [ ] "Arrived" button that works from the phone at the stop
 - [ ] Yandex as a second travel-time source for Istanbul, compared against Google
-- [ ] Detect the dots on the screenshot automatically
+- [x] Detect the dots on the screenshot automatically
 - [ ] Use the recorded arrivals to correct dwell time and systematic error
 
 ## Open questions
